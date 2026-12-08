@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora PSV DAN 121</title>
+<meta name="theme-color" content="#00463c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PSV 121">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter Tight";font-weight:600;font-display:swap;src:url(fonts/inter-tight-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter Tight";font-weight:700;font-display:swap;src:url(fonts/inter-tight-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter Tight";font-weight:800;font-display:swap;src:url(fonts/inter-tight-latin-800-normal.woff2) format("woff2")}
+.top{padding-top:max(clamp(22px,4vw,48px),calc(env(safe-area-inset-top,0px) + 14px))!important}
+footer{padding-bottom:max(clamp(22px,4vw,48px),calc(env(safe-area-inset-bottom,0px) + 16px))!important}
+body{-webkit-tap-highlight-color:transparent}
+</style>
+<style>
+/* VOICE work tool for line crews: exact, calm, legible in a cockpit or crew room
+   IDEA a duty strip on a dispatch board: one 24h+ band from report time to next legal report
+   PICTURE the live timeline band (service, PSV, extension, rest, transfer, night) with big end times
+   COLOUR deep green #00463c field, white, lime-white #e6f5c8, coral #ff6f59 for trouble
+   TYPE Inter Tight 700 display + Inter text
+   LAYOUT laptop: result band on top, inputs and details in two columns; phone: title, band, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07140f);--ink:light-dark(#0e1a16,#e8f1ec);--mut:light-dark(#4d5e58,#9fb3aa);--line:light-dark(#d5dfdb,#22362e);--panel:light-dark(#f4f8f6,#0d1f18);--g:#00463c;--g2:light-dark(#0a6b5a,#2fa88f);--lime:#e6f5c8;--coral:#ff6f59;--rest:light-dark(#cfe3f3,#1d3a52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05}
+.band{padding-block:clamp(22px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.nw{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--g);color:#fff}
+.top h1{font-size:clamp(28px,4.5vw,44px);margin:0 0 4px;text-wrap:balance}
+.top p{margin:0;color:#cfe5dc;max-width:62ch}
+.tabs{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.tabs button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #6fa898;background:transparent;color:#fff;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--lime);color:var(--g);border-color:var(--lime)}
+.tabs button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:14px 18px;margin-top:22px}
+.res>div{border-top:2px solid #3f7f6f;padding-top:8px}
+.res small{display:block;color:#cfe5dc;font-size:13px}
+.res .big{font-size:clamp(28px,5vw,46px);font-weight:700;color:#fff}
+.res .big sup{font-size:.4em;color:var(--lime);margin-left:3px;vertical-align:super}
+.res .sub{font-size:13px;color:#cfe5dc}
+.res .hot .big{color:var(--lime)}
+</style>
+<header class="top band">
+ <div class="wrap">
+  <h1>Período de servicio de vuelo</h1>
+  <p>Límites de PSV, tiempo de vuelo y descanso según DAN 121, sección 121.605 (Ed. 3, Enm. 4).</p>
+  <div class="tabs" role="tablist">
+   <button id="tabDia" role="tab" aria-selected="true">PSV del día</button>
+   <button id="tabAcu" role="tab" aria-selected="false">Acumulados</button>
+  </div>
+  <div class="res" id="res"></div>
+ </div>
+</header>
+
+<style>
+.strip{background:var(--g);padding-top:0;color:#fff}
+.bar{position:relative;height:58px;border-radius:6px;background:#0b5a4c;overflow:hidden}
+.seg{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding-left:6px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;transition:left .35s,width .35s}
+.s-prev{background:#7fa69b;color:#06302a}
+.s-psv{background:var(--lime);color:var(--g)}
+.s-ext{background:repeating-linear-gradient(135deg,#c6e59a 0 6px,#e6f5c8 6px 12px);color:var(--g)}
+.s-rest{background:#9cc7e6;color:#0b2b40}
+.s-tr{background:#ffd2a8;color:#5a2a00}
+.night{position:absolute;top:0;bottom:0;background:rgba(3,20,40,.38);pointer-events:none;border-left:1px dashed #9fb3c9;border-right:1px dashed #9fb3c9}
+.ticks{position:relative;height:22px;font-size:13px;color:#cfe5dc;margin-top:4px}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#cfe5dc;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+</style>
+<section class="strip band" id="stripSec">
+ <div class="wrap">
+  <div class="bar" id="bar" aria-label="Línea de tiempo del PSV y descanso"></div>
+  <div class="ticks" id="ticks"></div>
+  <div class="legend">
+   <span><i style="background:#7fa69b"></i>Servicio previo</span>
+   <span><i style="background:#e6f5c8"></i>PSV</span>
+   <span><i style="background:#c6e59a"></i>Extensión posible</span>
+   <span><i style="background:#9cc7e6"></i>Descanso</span>
+   <span><i style="background:#ffd2a8"></i>Traslado</span>
+   <span><i style="background:#2a4a5a"></i>Período nocturno</span>
+  </div>
+ </div>
+</section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}}
+form{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:14px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:5px}
+.hint{font-size:13px;color:var(--mut);font-weight:400}
+input,select{width:100%;font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--g2);outline-offset:1px}
+.seg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.seg2 button{min-height:44px;font:600 15px Inter,sans-serif;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
+.seg2 button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:15px}
+.chk input{width:22px;height:22px;min-height:0;margin-top:1px;flex:none;accent-color:var(--g)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{min-height:44px;padding:0 16px;font:600 15px Inter,sans-serif;border-radius:8px;border:1.5px solid var(--g2);background:transparent;color:var(--g2);cursor:pointer}
+.out h2{font-size:24px;margin:0 0 10px}
+.alerts{display:grid;gap:8px;margin-bottom:22px}
+.al{padding:10px 14px;border-radius:8px;border-left:5px solid var(--g2);background:var(--panel);font-size:15px}
+.al.w{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 12%,var(--bg))}
+.al.ok{border-color:#3fa45b}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.ref{font-size:13px;color:var(--mut)}
+details{margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:10px}
+</style>
+<main class="band" id="vDia">
+ <div class="wrap main">
+  <form id="f" autocomplete="off">
+   <div>
+    <label>Tripulante</label>
+    <div class="seg2" id="rol">
+     <button type="button" data-v="vuelo" aria-pressed="true">De vuelo</button>
+     <button type="button" data-v="cabina" aria-pressed="false">De cabina</button>
+    </div>
+   </div>
+   <div>
+    <label for="comp">Composición de la tripulación</label>
+    <select id="comp"></select>
+   </div>
+   <div>
+    <label for="ini">Inicio del PSV <span class="hint">(hora local de presentación)</span></label>
+    <input type="datetime-local" id="ini">
+   </div>
+   <div class="row2">
+    <div><label for="ate">Aterrizajes</label><input type="number" id="ate" min="1" max="20" value="3" inputmode="numeric"></div>
+    <div><label for="prev">Servicio previo <span class="hint">(h)</span></label><input type="number" id="prev" min="0" max="12" step="0.25" value="0" inputmode="decimal"></div>
+   </div>
+   <label class="chk"><input type="checkbox" id="cont"><span>Contingencia que permite extender: meteorología, emergencia médica, ítem MEL o decisión del piloto al mando</span></label>
+   <div class="row2">
+    <div><label for="lon">Cambio de longitud <span class="hint">(°)</span></label><input type="number" id="lon" min="0" max="180" value="0" inputmode="numeric"></div>
+    <div><label for="lug">Descanso en</label><select id="lug"><option value="base">Base principal</option><option value="posta">Posta</option></select></div>
+   </div>
+   <div>
+    <label for="fin">Término real del PSV <span class="hint">(opcional, para calcular el descanso real)</span></label>
+    <input type="datetime-local" id="fin">
+   </div>
+   <div class="row2">
+    <div><label for="nI">Nocturno desde</label><input type="time" id="nI" value="21:00"></div>
+    <div><label for="nF">hasta</label><input type="time" id="nF" value="06:00"></div>
+   </div>
+   <p class="hint" style="margin:-6px 0 0">Ajuste el período nocturno según la definición vigente del Cap. A de la DAN 121 o su MO.</p>
+   <div class="btns"><button type="button" id="ahora">Inicio ahora</button><button type="button" id="reset">Restablecer</button></div>
+  </form>
+
+  <div class="out">
+   <h2>Verificaciones</h2>
+   <div class="alerts" id="alerts"></div>
+   <h2>Cómo se calculó</h2>
+   <table><tbody id="calc"></tbody></table>
+   <details>
+    <summary>Tablas de la norma</summary>
+    <div class="tables">
+     <div><table><thead><tr><th>Tripulación de vuelo</th><th>HV</th><th>PSV</th><th>Ext.</th></tr></thead><tbody>
+      <tr><td>2 pilotos</td><td class="n">8</td><td class="n">12 h</td><td class="n">2 h</td></tr>
+      <tr><td>3 pilotos</td><td class="n">12</td><td class="n">18 h</td><td class="n">–</td></tr>
+      <tr><td>4 pilotos</td><td class="n">16</td><td class="n">20 h</td><td class="n">–</td></tr>
+      <tr><td>Cabina mínima</td><td class="n">–</td><td class="n">12 h</td><td class="n">2 h</td></tr>
+      <tr><td>Cabina reforzada</td><td class="n">–</td><td class="n">20 h</td><td class="n">–</td></tr>
+     </tbody></table></div>
+     <div><table><thead><tr><th>PSV (h)</th><th>PD vuelo</th><th>PD cabina</th></tr></thead><tbody id="pdT"></tbody></table></div>
+    </div>
+   </details>
+  </div>
+ </div>
+</main>
+
+<style>
+.acu{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:760px){.acu{grid-template-columns:minmax(0,1fr)}}
+.meter{margin-bottom:16px}
+.meter .t{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-bottom:5px}
+.meter .t b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.track{height:14px;border-radius:7px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fill{height:100%;background:var(--g2);transition:width .35s}
+.fill.w{background:var(--coral)}
+</style>
+<section class="band" id="vAcu" hidden>
+ <div class="wrap acu">
+  <form id="fa" autocomplete="off"></form>
+  <div class="out">
+   <h2>Margen disponible</h2>
+   <div id="meters"></div>
+   <div class="alerts" id="aAcu"></div>
+  </div>
+ </div>
+</section>
+
+<footer class="band" style="border-top:1px solid var(--line)">
+ <div class="wrap ref">
+  Herramienta de referencia basada en el extracto de la DAN 121 Ed. 3 / Enm. 4 (abr. 2023), 121.605. No reemplaza al Manual de Operaciones del operador, al Código del Trabajo ni a la versión vigente de la norma: verifique enmiendas posteriores en dgac.gob.cl. Funciona sin conexión. Las tablas de descanso usan la hora entera siguiente del PSV (criterio conservador).
+ </div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PD_V={7:10,8:12,9:13,10:14,11:15,12:15,13:15,14:17,15:17,16:18,17:19,18:20,19:22,20:24};
+const PD_C={7:10,8:11,9:12,10:13,11:14,12:15,13:16,14:17,15:18,16:19,17:20,18:21,19:22,20:24};
+const COMP={vuelo:[['2','2 pilotos (mínima)'],['3','3 pilotos (reforzada)'],['4','4 pilotos (reforzada)']],cabina:[['min','Mínima'],['ref','Reforzada']]};
+const pad=n=>String(n).padStart(2,'0');
+const localStr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const hm=h=>{const m=Math.round(h*60);return `${Math.floor(m/60)}:${pad(Math.abs(m%60))}`};
+let st={rol:'vuelo',comp:'2',ini:'',ate:3,prev:0,cont:false,lon:0,lug:'base',fin:'',nI:'21:00',nF:'06:00',acu:{}};
+const defIni=()=>{const d=new Date();d.setHours(7,30,0,0);return localStr(d)};
+try{const s=JSON.parse(localStorage.getItem('psv121')||'null');if(s)st={...st,...s}}catch(e){}
+if(!st.ini)st.ini=defIni();
+const save=()=>{try{localStorage.setItem('psv121',JSON.stringify(st))}catch(e){}};
+
+$('pdT').innerHTML=Object.keys(PD_V).map(k=>`<tr><td>${k==7?'7 o menos':k}</td><td class="n">${PD_V[k]} h</td><td class="n">${PD_C[k]} h</td></tr>`).join('');
+
+function fillComp(){$('comp').innerHTML=COMP[st.rol].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');if(!COMP[st.rol].some(c=>c[0]==st.comp))st.comp=COMP[st.rol][0][0];$('comp').value=st.comp}
+function toForm(){for(const b of $('rol').children)b.setAttribute('aria-pressed',b.dataset.v==st.rol);fillComp();$('ini').value=st.ini;$('ate').value=st.ate;$('prev').value=st.prev;$('cont').checked=st.cont;$('lon').value=st.lon;$('lug').value=st.lug;$('fin').value=st.fin;$('nI').value=st.nI;$('nF').value=st.nF}
+
+const fmt=(d,base)=>{const days=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(base.getFullYear(),base.getMonth(),base.getDate()))/864e5);return `${pad(d.getHours())}:${pad(d.getMinutes())}${days?`<sup>${days>0?'+':''}${days}</sup>`:''}`};
+const addH=(d,h)=>new Date(d.getTime()+h*36e5);
+const toMin=t=>{const[a,b]=(t||'0:0').split(':').map(Number);return a*60+b};
+function nights(a,b){const out=[];const s=toMin(st.nI),e=toMin(st.nF);const d0=new Date(a);d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-1);
+ for(let i=0;i<5;i++){const ns=new Date(d0);ns.setDate(d0.getDate()+i);ns.setMinutes(s);const ne=new Date(d0);ne.setDate(d0.getDate()+i+(e<=s?1:0));ne.setMinutes(e);if(ne>a&&ns<b)out.push([ns,ne])}return out}
+const nightLen=()=>{const s=toMin(st.nI),e=toMin(st.nF);return ((e-s+1440)%1440||1440)/60};
+const inNight=d=>{const m=d.getHours()*60+d.getMinutes(),s=toMin(st.nI),e=toMin(st.nF);return s<e?(m>=s&&m<e):(m>=s||m<e)};
+const startNight=d=>{const m=d.getHours()*60+d.getMinutes();return m>=21*60||m<6*60};
+
+function calc(){
+ const ini=new Date(st.ini);if(isNaN(ini))return null;
+ const V=st.rol=='vuelo',min=V?st.comp=='2':st.comp=='min';
+ const base=V?{2:12,3:18,4:20}[st.comp]:(min?12:20);
+ const extra=Math.max(0,st.ate-5);
+ let psv=base,tv=V?{2:8,3:12,4:16}[st.comp]:null;const rows=[],al=[];
+ rows.push(['PSV máximo por composición',hm(base)]);
+ if(!V&&min&&extra){psv-=.5*extra;rows.push([`Reducción por ${extra} aterrizaje(s) sobre 5 (cabina mínima)`,'−'+hm(.5*extra)])}
+ if(V&&min&&extra){tv-=.5*extra;rows.push([`TV reducido por ${extra} aterrizaje(s) sobre 5`,'−'+hm(.5*extra)])}
+ const prev=+st.prev||0;
+ if(prev){rows.push(['Servicio previo descontado (121.605 b.1.viii / c.1.vii)','−'+hm(prev)])}
+ const avail=Math.max(0,psv-prev);
+ const extElig=min&&st.cont&&st.ate>=2&&!(V&&startNight(ini));
+ const ext=extElig?2:0;
+ const end=addH(ini,avail),endX=addH(ini,avail+ext);
+ rows.push(['Tiempo de PSV disponible',hm(avail)]);
+ if(ext)rows.push(['Extensión por contingencia','+'+hm(ext)]);
+ // rest
+ const fin=st.fin?new Date(st.fin):null;const realFin=fin&&fin>ini?fin:null;
+ const durPSV=realFin?(realFin-ini)/36e5:avail;const dur=durPSV+prev;
+ const key=Math.min(20,Math.max(7,Math.ceil(dur-1/60)));
+ let pd=(V?PD_V:PD_C)[key];
+ rows.push([`Descanso para PSV de ${hm(dur)}${prev?' (incl. servicio previo)':''} → fila ${key===7?'7 o menos':key+' h'}`,hm(pd)]);
+ let lonAdd=0;if(st.lon>=45){lonAdd=2+.5*Math.floor((st.lon-45)/15);rows.push([`Cambio de longitud de ${st.lon}°`,'+'+hm(lonAdd)])}
+ pd+=lonAdd;
+ const tr=pd===10?(st.lug=='base'?.75:1/3):0;
+ if(tr)rows.push([`Traslado (${st.lug=='base'?'base principal':'posta'}), no cuenta como descanso`,'+'+hm(tr)]);
+ const restFrom=realFin||end;const next=addH(restFrom,pd+tr);
+ // alerts
+ if(dur>(V?{2:12,3:18,4:20}[st.comp]:(min?12:20))+(ext))al.push(['w',`El PSV computado (${hm(dur)}) supera el límite aplicable. Si ocurrió, el operador informa a la DGAC dentro de 96 h y el comandante/jefe de cabina dentro de 7 días.`]);
+ if(min&&st.cont&&!extElig){al.push(['w',V&&startNight(ini)?'No procede la extensión: el PSV se inició entre las 21:00 y las 06:00 (121.605 b.1.iii).':'No procede la extensión: requiere un PSV con dos o más vuelos (121.605 a.8).'])}
+ if(!min)al.push(['','Tripulación reforzada: no hay extensión. Requiere facilidad de descanso a bordo aprobada (Clase 1, 2 o 3).'])
+ if(ext)al.push(['ok','Extensión disponible a 14 h. Debe quedar registrada con las razones y la firma del piloto al mando'+(V?'':' y del jefe de cabina')+'.'])
+ if(!V&&!min&&dur>12)al.push(['','PSV sobre 12 h: reposo rotativo de al menos 1 h a bordo; labores efectivas no más de 14 h (121.605 c.3.ii).'])
+ if(V&&!min)al.push(['','Cada piloto: máximo 8 h a los mandos dentro del PSV (121.605 b.2.i.A).'])
+ if(V&&startNight(ini)&&min&&!st.cont)al.push(['','PSV iniciado entre 21:00 y 06:00: no podrá extenderse aunque surja una contingencia.'])
+ // night share
+ const span=nights(ini,restFrom);let ov=0;for(const[a,b]of span){ov+=(Math.min(b,restFrom)-Math.max(a,ini))/36e5}
+ const pct=Math.round(ov/nightLen()*100);
+ if(pct>50)al.push(['w',`Este PSV cubre ${pct}% del período nocturno. Solo podrá hacer un segundo PSV nocturno consecutivo, y ese no puede superar el 50%.`]);
+ else if(pct>0)al.push(['',`Este PSV cubre ${pct}% del período nocturno.`]);
+ if(dur<=7){al.push(['ok',V?`PSV de 7 h o menos: puede hacer otro vuelo dentro de 24 h sin el descanso completo solo si el segundo termina antes de las ${fmt(addH(ini,12),ini).replace(/<[^>]+>/g,'')} (12 h desde el inicio del primero).`:`PSV de 7 h o menos: tras 10 h de descanso puede iniciar otro PSV que termine dentro de las 24 h desde el inicio del primero; la suma no puede exceder 12 h (o 14 con extensión).`])}
+ if(prev>=8)al.push(['','Servicio de 8 h: antes de iniciar un PSV corresponde un descanso mínimo de 11 h.'])
+ return{ini,end,endX,ext,tv,avail,pd,tr,next,restFrom,prev,rows,al,V,min,span}
+}
+
+function render(){
+ save();const r=calc();
+ if(!r){$('res').innerHTML='<div><small>Ingrese la hora de inicio</small></div>';return}
+ const box=(t,v,s,c)=>`<div class="${c||''}"><small>${t}</small><span class="big">${v}</span><div class="sub">${s||''}</div></div>`;
+ $('res').innerHTML=box('Fin máximo del PSV',fmt(r.end,r.ini),`${hm(r.avail)} de PSV`,'hot')+
+  (r.ext?box('Con extensión',fmt(r.endX,r.ini),'hasta 14 h por contingencia'):'')+
+  (r.V?box('Tiempo de vuelo máx.',hm(r.tv),r.min?'2 pilotos':'8 h a los mandos por piloto'):'')+
+  box('Descanso requerido',hm(r.pd),r.tr?`+ ${hm(r.tr)} de traslado`:'antes del próximo PSV')+
+  box('Próximo PSV desde',fmt(r.next,r.ini),'presentación más temprana');
+ $('alerts').innerHTML=r.al.map(([c,t])=>`<div class="al ${c}">${t}</div>`).join('')||'<div class="al ok">Sin observaciones.</div>';
+ $('calc').innerHTML=r.rows.map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
+ // strip
+ const t0=addH(r.ini,-r.prev),t1=addH(r.next,0.5),T=(t1-t0)/36e5;const P=d=>((d-t0)/36e5/T*100);
+ const seg=(cls,a,b,txt)=>b>a?`<div class="seg ${cls}" style="left:${P(a)}%;width:${P(b)-P(a)}%">${(P(b)-P(a))>9?txt:''}</div>`:'';
+ const restStart=r.restFrom;
+ let h='';
+ for(const[a,b]of nights(t0,t1))h+=`<div class="night" style="left:${Math.max(0,P(a))}%;width:${Math.min(100,P(b))-Math.max(0,P(a))}%"></div>`;
+ h=seg('s-prev',t0,r.ini,'Previo')+seg('s-psv',r.ini,restStart,'PSV '+hm((restStart-r.ini)/36e5))+(r.ext&&restStart<r.endX?seg('s-ext',restStart,r.endX,'+2 h'):'')+seg('s-rest',restStart,addH(restStart,r.pd),'Descanso '+hm(r.pd))+seg('s-tr',addH(restStart,r.pd),r.next,'')+h;
+ $('bar').innerHTML=h;
+ const step=T>36?6:T>20?4:3;let tk='';const f=new Date(t0);f.setMinutes(0,0,0);f.setHours(Math.ceil((f.getHours()+1)/step)*step);
+ const narrow=$('bar').clientWidth<520;let i=0;
+ for(let d=f;d<t1;d=addH(d,step),i++){if(narrow&&i%2)continue;if(P(d)<5||P(d)>95)continue;tk+=`<span style="left:${P(d)}%">${pad(d.getHours())}:00</span>`}
+ $('ticks').innerHTML=tk;
+}
+
+// Acumulados
+const ACU={vuelo:[['tv5','TV últimos 5 días consecutivos',34,'h'],['tv10','TV en período de 6 a 10 días',68,'h'],['mes','TV mes calendario',100,'h'],['tri','TV trimestre calendario',270,'h'],['ano','TV año calendario',1000,'h']],
+ cabina:[['mes','PSV mes calendario',160,'h'],['tri','PSV trimestre',450,'h'],['ano','PSV año calendario',1600,'h']]};
+const SAMPLE={tv5:21.5,tv10:38,mes:62,tri:188,ano:742,dias:4};
+function renderAcu(){
+ const L=ACU[st.rol];const a=st.acu;
+ $('fa').innerHTML=`<p class="hint" style="margin:0">Tripulante ${st.rol=='vuelo'?'de vuelo':'de cabina'} (cámbielo en la pestaña PSV del día). ${Object.keys(a).length?'':'Valores de ejemplo.'}</p>`+
+  L.map(([k,t,m])=>`<div><label for="a_${k}">${t} <span class="hint">(máx. ${m} h)</span></label><input id="a_${k}" type="number" min="0" step="0.1" inputmode="decimal" value="${a[k]??SAMPLE[k]}"></div>`).join('')+
+  `<div><label for="a_dias">Días consecutivos de trabajo</label><input id="a_dias" type="number" min="0" max="10" inputmode="numeric" value="${a.dias??SAMPLE.dias}"></div>`+
+  (st.rol=='vuelo'?`<p class="hint" style="margin:0">Incluya horas voladas fuera de la empresa: privadas, comerciales y deportivas (121.605 b.2.iii).</p>`:'');
+ drawAcu();
+}
+function drawAcu(){
+ const L=ACU[st.rol];const v=k=>{const e=$('a_'+k);return e?+e.value||0:0};
+ $('meters').innerHTML=L.map(([k,t,m])=>{const x=v(k),p=Math.min(100,x/m*100),rest=m-x;return `<div class="meter"><div class="t"><span>${t}</span><b>${rest>=0?hm(rest)+' disponibles':'excedido '+hm(-rest)}</b></div><div class="track"><div class="fill ${p>=90?'w':''}" style="width:${p}%"></div></div></div>`}).join('');
+ const d=v('dias');const al=[];
+ if(d>10)al.push(['w','Más de 10 días continuos de trabajo supera lo previsto en 121.605 a.9.']);
+ else if(d>=6)al.push(['',`${d} días continuos: corresponde un descanso de 4 días al término.`]);
+ else if(d>=1)al.push(['',`${d} día(s) continuos: corresponde un descanso mínimo de 2 días al término (hasta 5 días).`]);
+ if(st.rol=='vuelo'&&d>=6)al.push(['','Entre 6 y 10 días: máximo 68 h de TV, sin pasar de 34 h en cualquier bloque de 5 días.']);
+ for(const[k,t,m]of L)if(v(k)>m)al.push(['w',`${t}: límite de ${m} h excedido.`]);
+ $('aAcu').innerHTML=al.map(([c,t])=>`<div class="al ${c}">${t}</div>`).join('');
+}
+$('fa').addEventListener('input',()=>{const o={};for(const e of $('fa').querySelectorAll('input'))o[e.id.slice(2)]=+e.value||0;st.acu=o;save();drawAcu()});
+
+// events
+$('rol').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.rol=b.dataset.v;toForm();render();renderAcu()});
+$('f').addEventListener('input',()=>{st.comp=$('comp').value;st.ini=$('ini').value;st.ate=+$('ate').value||1;st.prev=+$('prev').value||0;st.cont=$('cont').checked;st.lon=+$('lon').value||0;st.lug=$('lug').value;st.fin=$('fin').value;st.nI=$('nI').value;st.nF=$('nF').value;render()});
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('ahora').addEventListener('click',()=>{st.ini=localStr(new Date());st.fin='';toForm();render()});
+$('reset').addEventListener('click',()=>{st={...st,comp:COMP[st.rol][0][0],ini:defIni(),ate:3,prev:0,cont:false,lon:0,lug:'base',fin:'',nI:'21:00',nF:'06:00'};toForm();render()});
+const tab=w=>{$('tabDia').setAttribute('aria-selected',w=='d');$('tabAcu').setAttribute('aria-selected',w=='a');$('vDia').hidden=w!='d';$('vAcu').hidden=w!='a';$('stripSec').hidden=w!='d';$('res').hidden=w!='d'};
+$('tabDia').addEventListener('click',()=>tab('d'));$('tabAcu').addEventListener('click',()=>tab('a'));
+const roBar=new ResizeObserver(()=>render());roBar.observe($('bar'));
+toForm();render();renderAcu();
+}
+</script>
+<script>
+if('serviceWorker' in navigator && !window.Capacitor && location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
